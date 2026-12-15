@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import {
+  PROFILES,
   addSubscription,
   appendLog,
   getConfig,
@@ -56,13 +57,26 @@ const app = express();
 app.use(express.json({ limit: "256kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/api/profiles", (_req, res) => {
+async function ensureProfileSynced(profileId) {
+  const cfg = getConfig(profileId);
+  if (!cfg.icsUrl) return;
+  const store = getTasksStore(profileId);
+  const intervalMs = Math.max(5, Number(cfg.syncIntervalMinutes) || 15) * 60 * 1000;
+  const lastMs = store.lastSyncAt ? new Date(store.lastSyncAt).getTime() : 0;
+  if (!lastMs || Date.now() - lastMs >= intervalMs) {
+    await syncMoodleTasks(profileId);
+  }
+}
+
+app.get("/api/profiles", async (_req, res) => {
+  await Promise.all(PROFILES.map((p) => ensureProfileSynced(p.id)));
   res.json({ profiles: getProfileSummaries() });
 });
 
-app.get("/api/tasks", (req, res) => {
+app.get("/api/tasks", async (req, res) => {
   const profileId = getProfileId(req, res);
   if (!profileId) return;
+  await ensureProfileSynced(profileId);
   res.json(getTasksStore(profileId));
 });
 
@@ -311,14 +325,18 @@ app.get("/api/logs", (req, res) => {
   res.json({ items: getLogs(profileId) });
 });
 
-app.listen(PORT, "0.0.0.0", async () => {
-  console.log(`Tenggat server berjalan di http://localhost:${PORT}`);
-  const lan = getLanAddresses();
-  if (lan.length > 0) {
-    console.log(`Akses Abyan (Wi-Fi): http://${lan[0]}:${PORT}/?user=abyan`);
-    console.log(`Akses Naira (Wi-Fi): http://${lan[0]}:${PORT}/?user=naira`);
-  }
-  await syncAllProfiles();
-  await checkAllProfiles();
-  startScheduler();
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, "0.0.0.0", async () => {
+    console.log(`Tenggat server berjalan di http://localhost:${PORT}`);
+    const lan = getLanAddresses();
+    if (lan.length > 0) {
+      console.log(`Akses Abyan (Wi-Fi): http://${lan[0]}:${PORT}/?user=abyan`);
+      console.log(`Akses Naira (Wi-Fi): http://${lan[0]}:${PORT}/?user=naira`);
+    }
+    await syncAllProfiles();
+    await checkAllProfiles();
+    startScheduler();
+  });
+}
+
+export default app;
