@@ -1,0 +1,15 @@
+{
+  "name": "tenggat-deadline-reminder",
+  "version": "1.0.0",
+  "description": "Pengingat tugas e-learning Polibatam berbasis sinkronisasi iCal (.ics), WhatsApp, dan Web Push PWA",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.7",
+    "web-push": "^3.6.7"
+  }
+}

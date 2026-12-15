@@ -1,0 +1,17 @@
+{
+  "name": "Tenggat: Pengingat Tugas Learning",
+  "short_name": "Tenggat",
+  "description": "Pantau deadline tugas e-learning Polibatam dengan pengingat H-3, H-1, dan 3 jam ke WhatsApp serta notifikasi browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F6F2",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

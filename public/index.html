@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<!--
+  Design Read (antislop during, draft without direction):
+  Reading this as: Personal academic deadline tracker web app for Polibatam students,
+  in a calm utilitarian academic-ledger style, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+-->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1D4ED8">
+  <title>Tenggat: Pengingat Tugas Learning</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="/icon.svg" alt="" width="32" height="32" class="brand-mark">
+        <div>
+          <h1 class="brand-title">Tenggat</h1>
+          <p class="brand-sub">Agenda Deadline Learning Polibatam</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn-ghost"
+          aria-label="Ubah tema tampilan"
+          aria-pressed="false"
+        >
+          Mode Gelap
+        </button>
+      </div>
+    </div>
+
+    <div class="profile-bar-wrap">
+      <div class="container profile-bar" role="tablist" aria-label="Pilih profil pengguna">
+        <button type="button" class="profile-btn is-active" role="tab" aria-selected="true" data-profile="abyan">
+          <span class="profile-dot" aria-hidden="true"></span>
+          <span class="profile-name">Abyan</span>
+          <span class="profile-count" id="count-abyan">0</span>
+        </button>
+        <button type="button" class="profile-btn" role="tab" aria-selected="false" data-profile="naira">
+          <span class="profile-dot" aria-hidden="true"></span>
+          <span class="profile-name">Naira</span>
+          <span class="profile-count" id="count-naira">0</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="main-nav container" aria-label="Navigasi utama">
+      <button type="button" class="nav-tab is-active" data-view="tasks" aria-current="page">
+        Tugas
+      </button>
+      <button type="button" class="nav-tab" data-view="settings">
+        Pengaturan &amp; Notif
+      </button>
+      <button type="button" class="nav-tab" data-view="logs">
+        Riwayat Notif
+      </button>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container main-shell">
+    <div id="live-banner" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- VIEW 1: DAFTAR TUGAS -->
+    <section id="view-tasks" class="view-section" aria-labelledby="heading-tasks">
+      <h2 id="heading-tasks" class="sr-only">Daftar Tugas dan Tenggat Waktu</h2>
+
+      <!-- Focal Point: Tugas Terdekat -->
+      <section class="focal-card" aria-label="Tugas terdekat berikutnya">
+        <div class="focal-meta">
+          <span class="ledger-label" id="focal-owner-label">Tugas Terdekat (Abyan)</span>
+          <span id="sync-status-text" class="sync-stamp">Belum disinkronkan</span>
+        </div>
+        <div id="focal-content" class="focal-body">
+          <p class="muted-text">Memuat jadwal tugas...</p>
+        </div>
+      </section>
+
+      <!-- Action & Filter Bar -->
+      <div class="toolbar">
+        <div class="filter-tabs" role="group" aria-label="Filter status tugas">
+          <button type="button" class="filter-chip is-active" data-status="upcoming">Mendatang</button>
+          <button type="button" class="filter-chip" data-status="overdue">Terlewat</button>
+          <button type="button" class="filter-chip" data-status="completed">Selesai</button>
+          <button type="button" class="filter-chip" data-status="all">Semua</button>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="field-inline">
+            <label for="course-filter" class="sr-only">Filter Mata Kuliah</label>
+            <select id="course-filter" class="select-input">
+              <option value="all">Semua Mata Kuliah</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-sync" class="btn btn-secondary">
+            Sinkronkan Sekarang
+          </button>
+          <button type="button" id="btn-open-add" class="btn btn-primary">
+            Tambah Tugas
+          </button>
+        </div>
+      </div>
+
+      <!-- Task List States -->
+      <div id="tasks-loading" class="state-box" hidden>
+        <p>Mengambil data tugas dari kalender e-learning...</p>
+      </div>
+
+      <div id="tasks-error" class="state-box state-error" hidden>
+        <p id="tasks-error-msg">Gagal memuat data tugas.</p>
+        <button type="button" id="btn-retry-load" class="btn btn-secondary">Coba Lagi</button>
+      </div>
+
+      <div id="tasks-empty" class="state-box" hidden>
+        <p id="tasks-empty-msg">Tidak ada tugas pada kategori ini.</p>
+        <button type="button" id="btn-empty-setup" class="btn btn-primary" hidden>
+          Atur Kalender .ics
+        </button>
+      </div>
+
+      <ul id="task-list" class="task-list" aria-live="polite"></ul>
+    </section>
+
+    <!-- VIEW 2: PENGATURAN & NOTIFIKASI -->
+    <section id="view-settings" class="view-section" aria-labelledby="heading-settings" hidden>
+      <div class="section-header">
+        <h2 id="heading-settings">Pengaturan Sinkronisasi &amp; Notifikasi: Abyan</h2>
+        <p class="muted-text">Atur sumber kalender Moodle dan jalur pengiriman pengingat H-3, H-1, serta 3 jam sebelum deadline.</p>
+      </div>
+
+      <form id="settings-form" class="settings-grid" novalidate>
+        <section class="panel">
+          <h3>1. Sumber Kalender E-Learning (.ics)</h3>
+          <div class="field">
+            <label for="input-ics-url">Link iCal Calendar Moodle (.ics)</label>
+            <input
+              type="url"
+              id="input-ics-url"
+              name="icsUrl"
+              class="text-input"
+              placeholder="https://learning.polibatam.ac.id/calendar/export_execute.php?..."
+              required
+            >
+            <p class="field-hint">Link ini diperbarui otomatis oleh server kampus setiap kali dosen menambah atau mengubah batas pengumpulan tugas.</p>
+          </div>
+
+          <div class="field">
+            <label for="input-sync-interval">Interval Sinkronisasi Otomatis</label>
+            <select id="input-sync-interval" name="syncIntervalMinutes" class="select-input">
+              <option value="15">Setiap 15 menit (Disarankan)</option>
+              <option value="30">Setiap 30 menit</option>
+              <option value="60">Setiap 60 menit</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="field-label-text">Jadwal Pengingat Bertahap</span>
+            <p class="readonly-pill">Otomatis pada H-3 (72 jam), H-1 (24 jam), dan 3 jam sebelum tenggat</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>2. Pengingat Email (Gmail Gratis)</h3>
+          <div class="field">
+            <label for="input-email-enabled">Status Pengingat Email</label>
+            <select id="input-email-enabled" name="emailEnabled" class="select-input">
+              <option value="false">Nonaktif</option>
+              <option value="true">Aktif (Gmail SMTP Gratis)</option>
+            </select>
+          </div>
+
+          <div id="email-fields" class="wa-fields">
+            <div class="field">
+              <label for="input-email-user">Alamat Gmail Pengirim</label>
+              <input
+                type="email"
+                id="input-email-user"
+                name="emailUser"
+                class="text-input"
+                placeholder="nama@gmail.com"
+              >
+            </div>
+
+            <div class="field">
+              <label for="input-email-pass">App Password Gmail (16 huruf)</label>
+              <input
+                type="password"
+                id="input-email-pass"
+                name="emailPass"
+                class="text-input"
+                placeholder="xxxx xxxx xxxx xxxx"
+                autocomplete="off"
+              >
+            </div>
+
+            <div class="field">
+              <label for="input-email-to">Email Tujuan (Opsional, kosongkan jika sama)</label>
+              <input
+                type="email"
+                id="input-email-to"
+                name="emailTo"
+                class="text-input"
+                placeholder="nama@gmail.com"
+              >
+            </div>
+
+            <details class="setup-guide">
+              <summary>Cara membuat App Password Gmail gratis (tanpa password asli)</summary>
+              <ol>
+                <li>Pastikan <strong>Verifikasi 2 Langkah</strong> sudah aktif di Akun Google Anda.</li>
+                <li>Buka <code>myaccount.google.com/apppasswords</code> lalu buat sandi baru dengan nama <strong>Tenggat</strong>.</li>
+                <li>Salin 16 karakter yang muncul ke kolom <strong>App Password Gmail</strong> di atas, lalu klik <strong>Tes Kirim Email</strong>.</li>
+              </ol>
+            </details>
+
+            <div class="inline-actions">
+              <button type="button" id="btn-test-email" class="btn btn-secondary">
+                Tes Kirim Email
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>3. Pengingat WhatsApp</h3>
+          <div class="field">
+            <label for="input-wa-provider">Layanan Pengirim WhatsApp</label>
+            <select id="input-wa-provider" name="waProvider" class="select-input">
+              <option value="none">Nonaktif (Hanya Web / Notif Browser)</option>
+              <option value="callmebot">CallMeBot (Gratis ke Nomor Sendiri)</option>
+              <option value="fonnte">Fonnte (API WhatsApp Indonesia)</option>
+            </select>
+          </div>
+
+          <div id="wa-fields" class="wa-fields">
+            <div class="field">
+              <label for="input-wa-phone">Nomor WhatsApp Tujuan (Format 628...)</label>
+              <input
+                type="tel"
+                id="input-wa-phone"
+                name="waPhone"
+                class="text-input"
+                placeholder="6281234567890"
+              >
+            </div>
+
+            <div class="field">
+              <label for="input-wa-apikey">API Key / Token</label>
+              <input
+                type="password"
+                id="input-wa-apikey"
+                name="waApiKey"
+                class="text-input"
+                placeholder="Masukkan API Key CallMeBot atau Token Fonnte"
+                autocomplete="off"
+              >
+            </div>
+
+            <details class="setup-guide">
+              <summary>Cara aktivasi CallMeBot gratis (1 menit)</summary>
+              <ol>
+                <li>Simpan nomor bot CallMeBot: <strong>+34 644 71 81 99</strong> ke kontak HP Anda.</li>
+                <li>Kirim pesan WhatsApp ke nomor tersebut: <code>I allow callmebot to send me messages</code></li>
+                <li>Bot akan membalas dengan <strong>apikey</strong>. Salin apikey dan nomor HP Anda (awalan <code>62</code>) ke kolom di atas.</li>
+              </ol>
+            </details>
+
+            <div class="inline-actions">
+              <button type="button" id="btn-test-wa" class="btn btn-secondary">
+                Tes Kirim WhatsApp
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>4. Notifikasi Browser HP (PWA Push)</h3>
+          <p class="muted-text">Aktifkan di browser Chrome/Edge pada HP Anda agar notifikasi tetap muncul langsung di layar HP.</p>
+
+          <div class="push-status-row">
+            <span>Status Izin Browser:</span>
+            <strong id="push-status-badge">Memeriksa...</strong>
+          </div>
+
+          <div class="inline-actions">
+            <button type="button" id="btn-enable-push" class="btn btn-primary">
+              Aktifkan Notifikasi Browser
+            </button>
+            <button type="button" id="btn-test-push" class="btn btn-secondary">
+              Tes Notifikasi Browser
+            </button>
+          </div>
+
+          <div id="lan-access-box" class="lan-box" hidden>
+            <span class="field-label-text">Buka di HP (satu jaringan Wi-Fi):</span>
+            <code id="lan-url-text"></code>
+          </div>
+        </section>
+
+        <div class="form-footer">
+          <button type="submit" id="btn-save-settings" class="btn btn-primary">
+            Simpan Pengaturan
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VIEW 3: RIWAYAT NOTIFIKASI -->
+    <section id="view-logs" class="view-section" aria-labelledby="heading-logs" hidden>
+      <div class="section-header row-between">
+        <div>
+          <h2 id="heading-logs">Riwayat Notifikasi: Abyan</h2>
+          <p class="muted-text">Catatan real pengingat yang dikirim ke Email, WhatsApp, atau Browser Push.</p>
+        </div>
+        <button type="button" id="btn-refresh-logs" class="btn btn-secondary">Muat Ulang</button>
+      </div>
+
+      <div id="logs-empty" class="state-box" hidden>
+        <p>Belum ada notifikasi yang terkirim. Riwayat akan tercatat otomatis saat pengingat H-3, H-1, 3 Jam, atau Tes Notifikasi dijalankan.</p>
+      </div>
+
+      <ul id="logs-list" class="logs-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Tenggat: Sinkronisasi lokal dari kalender Moodle Polibatam. Pastikan server tetap berjalan agar jadwal pengingat otomatis aktif.</p>
+  </footer>
+
+  <!-- MODAL TAMBAH TUGAS MANUAL -->
+  <dialog id="add-task-dialog" class="modal-dialog" aria-labelledby="dialog-title">
+    <form id="add-task-form" method="dialog" novalidate>
+      <div class="modal-header">
+        <h2 id="dialog-title">Tambah Tugas Manual</h2>
+        <button type="button" id="btn-close-dialog" class="btn btn-ghost" aria-label="Tutup jendela">
+          Tutup
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="manual-title">Judul Tugas <span aria-hidden="true">*</span></label>
+        <input type="text" id="manual-title" name="title" class="text-input" placeholder="Contoh: Laporan Praktikum Kontrol" required>
+      </div>
+
+      <div class="field">
+        <label for="manual-course">Mata Kuliah / Kategori</label>
+        <input type="text" id="manual-course" name="course" class="text-input" placeholder="Contoh: TRE503">
+      </div>
+
+      <div class="field">
+        <label for="manual-due">Batas Waktu (WIB) <span aria-hidden="true">*</span></label>
+        <input type="datetime-local" id="manual-due" name="dueAt" class="text-input" required>
+      </div>
+
+      <div class="field">
+        <label for="manual-desc">Catatan Singkat (Opsional)</label>
+        <textarea id="manual-desc" name="description" class="text-input" rows="3" placeholder="Format file, link pengumpulan, atau catatan tambahan"></textarea>
+      </div>
+
+      <p id="add-form-error" class="form-error" role="alert" hidden></p>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-dialog" class="btn btn-secondary">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Tugas</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: tenggat-polibatam-reminder
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: ABYAN_ICS_URL
+        sync: false
+      - key: ABYAN_EMAIL_USER
+        sync: false
+      - key: ABYAN_EMAIL_PASS
+        sync: false
+      - key: ABYAN_EMAIL_TO
+        sync: false
+      - key: NAIRA_ICS_URL
+        sync: false
+      - key: NAIRA_EMAIL_USER
+        sync: false
+      - key: NAIRA_EMAIL_PASS
+        sync: false
+      - key: NAIRA_EMAIL_TO
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
