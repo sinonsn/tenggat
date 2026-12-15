@@ -30,16 +30,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3456;
 
 function getLanAddresses() {
-  const nets = os.networkInterfaces();
-  const ips = [];
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name] || []) {
-      if (net.family === "IPv4" && !net.internal) {
-        ips.push(net.address);
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return [];
+  }
+  try {
+    const nets = os.networkInterfaces();
+    const ips = [];
+    for (const name of Object.keys(nets)) {
+      for (const net of nets[name] || []) {
+        if (net.family === "IPv4" && !net.internal) {
+          ips.push(net.address);
+        }
       }
     }
+    return ips;
+  } catch {
+    return [];
   }
-  return ips;
 }
 
 function getProfileId(req, res) {
@@ -323,6 +330,12 @@ app.get("/api/logs", (req, res) => {
   const profileId = getProfileId(req, res);
   if (!profileId) return;
   res.json({ items: getLogs(profileId) });
+});
+
+// Express JSON error handler for clear diagnostics
+app.use((err, _req, res, _next) => {
+  console.error("[API ERROR]", err);
+  res.status(500).json({ error: err?.message || "Internal Server Error" });
 });
 
 if (!process.env.VERCEL) {
